@@ -1,120 +1,88 @@
-# Steam Deck USB keyboard probe
+# Steam Deck → Switch 2: type the ns2jb bootstrap by wire
 
-`keyboard_probe.py` checks whether GadgetDeck can type into the SmileBASIC 4 editor
-on a Switch 2. It sends four fixed comment lines that exercise letter case,
-punctuation, Enter, and the editor's automatic indentation.
+A Steam Deck becomes a USB keyboard and types kurumuz/ns2jb's 229-line
+`bootstrap.bas` into SmileBASIC 4 on a Switch 2 — replacing the "type it by
+hand" step with a ~9-minute automated transfer. The same Deck can run the
+exploit host (`node run.cjs`) afterwards.
 
-Run the preview with Python 3. It prints the expected text without accessing USB.
+Everything below is hardware-verified as of 2026-11-19: the Switch 2 enumerates
+the Deck's keyboard, the SmileBASIC editor probe types exactly as modeled
+(case inversion and auto-indent included), and two full 7846-stroke captures
+into laptop editors show zero transport loss.
+Background and sources: [RESEARCH.md](RESEARCH.md) ·
+[ns2jb host](https://gitlab.com/kurumuz/ns2jb)
 
-```sh
-python3 keyboard_probe.py
-```
+## Requirements
 
-For a hardware test, enable USB Dual Role Device (DRD) in the Steam Deck BIOS and
-install GadgetDeck. Close the GadgetDeck UI and stop any other GadgetDeck
-functions before starting the keyboard. [GadgetDeck setup](https://github.com/Frederic98/GadgetDeck#how-to-use)
+**Console** — Switch 2 on firmware **23.0.1** (23.5.0 patches the exploit),
+SmileBASIC 4 (**full 4.4.9 or demo 4.4.6**) on internal storage, **>20 MiB**
+free in its save, USB keyboard language **English (US)**. For the exploit run:
+docked ethernet is the reliable route, with DNS-blocking (see 90dns.com) so the
+console can use your LAN without reaching Nintendo.
 
-```sh
-sudo systemctl start gadget-deck-base.service
-sudo systemctl start gadget-deck@keyboard.service
-```
+**Deck** — BIOS `USB Dual Role Device` set to **DRD** (hold `VOLUME UP` +
+`POWER` → `setup utility` → `Advanced` → `USB Configuration`), a password for
+the `deck` user, SSH enabled, and a **data** cable (USB-C↔USB-C for the console
+port, or USB-C→USB-A into the dock with the console in TV mode).
 
-After a reboot the units are inactive — start them again before any hardware
-test; the *Steam Deck setup* section below has the per-boot start instructions
-(the polkit rule makes sudo unnecessary), the health checks, and the full manual
-install record.
+## Install on the Deck (one-time)
 
-Connect the Deck with a USB data cable to a USB-A port on the Switch 2 dock in
-TV mode. Set the USB keyboard language to US English under **System Settings →
-Controllers & Accessories**. Open a blank SmileBASIC 4 editor with the cursor at
-column one and the editor's normal auto-caps and auto-indent behavior enabled.
-[Nintendo dock instructions](https://support-jp.nintendo.com/app/answers/detail/a_id/35025)
-· [Nintendo settings](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68229/~/nintendo-switch%2526nbsp%253B2-system-settings-overview)
-· [SmileBASIC keyboard reference](https://sup4.smilebasic.com/en/doku.php?id=reference%3AUSB_Keyboard_Function_Assignment)
-
-```sh
-python3 keyboard_probe.py --send
-```
-
-Compare the four lines in the editor with the preview, including the two spaces
-on lines two and three. A successful run means the gadget's write queue drained.
-The on-screen comparison is the check that the editor accepted the keys.
-
-The probe uses GadgetDeck's configfs keyboard function to find the associated
-`/dev/hidg*` device. It waits up to 15 seconds for the USB controller to report
-`configured` and sends an all-zero report before the sample. It uses a 25 ms
-key hold, a 35 ms gap, and a 250 ms gap after Enter. Ctrl-C stops the probe and
-attempts to release held keys. If a transfer stops partway through, clear the
-test editor before retrying.
-
-GadgetDeck's descriptor defines eight-byte keyboard input reports. Its
-`subclass` and `protocol` fields are both zero, so the interface does not
-advertise USB boot-keyboard mode. A laptop host accepts this interface and
-receives the whole typing plan cleanly (see *Steam Deck setup* below); whether
-the Switch 2 accepts it is the remaining hardware question.
-[GadgetDeck manager](https://github.com/Frederic98/GadgetDeck/blob/160fb3f74add3833ae96afe7f2e198246b9aa51e/gadget-deck-manager.py)
-· [Linux HID gadget documentation](https://docs.kernel.org/usb/gadget_hid.html)
-· [Linux HID write implementation](https://github.com/torvalds/linux/blob/v6.12/drivers/usb/gadget/function/f_hid.c)
-
-## Typing the ns2jb bootstrap
-
-`type_bootstrap.py` types the `bootstrap.bas` checked into this repository —
-kurumuz/ns2jb's bootstrap, copied byte-for-byte from
-[GitLab](https://gitlab.com/kurumuz/ns2jb/-/raw/main/bootstrap.bas?ref_type=heads)
-— into the SmileBASIC 4 editor through GadgetDeck's keyboard, replacing the
-"type 229 lines by hand" step. The default run validates the bundled copy and
-prints the plan; nothing is fetched, so no network is needed.
+GadgetDeck's official installer
+(`curl -s https://raw.githubusercontent.com/Frederic98/GadgetDeck/main/setup | sudo bash`)
+fails on SteamOS: its `make install` runs `pip install` before copying the
+service units, and SteamOS ships no pip. Install the release by hand. The root
+filesystem must be writable first (`sudo steamos-readonly disable`) because the
+install writes to `/usr/share` and `/etc`:
 
 ```sh
-python3 type_bootstrap.py                            # validate + show the plan (offline)
-python3 type_bootstrap.py --send                     # type it into the editor
-python3 type_bootstrap.py --file other.bas --send     # a different local copy
+# as deck: fetch the release and stage the two Python dependencies (no pip needed)
+mkdir -p ~/gadgetdeck-setup && cd ~/gadgetdeck-setup
+wget https://github.com/Frederic98/GadgetDeck/releases/download/V0.1/GadgetDeck.zip
+unzip GadgetDeck.zip
+mkdir -p pypkgs && cd pypkgs
+wget https://files.pythonhosted.org/packages/17/37/55c0cd4cc0d6ff5365f211e0d538b64ab9b7fb85c16abb92251138d5e730/usb_gadget-0.2-py3-none-any.whl
+mkdir wheel && cd wheel && unzip ../usb_gadget-0.2-py3-none-any.whl && cd ..
+git clone https://github.com/Frederic98/python-hid-parser.git
+PYTHONPATH=$PWD/wheel:$PWD/python-hid-parser python3 -c "import usb_gadget, hid_parser"
+
+# what `make setup` and `make install` would have done (needs sudo)
+site=$(python3 -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
+sudo install -d /usr/share/gadget-deck
+sudo install -m755 ../gadget-deck-manager.py /usr/share/gadget-deck/
+sudo cp -r "../HID Descriptors" /usr/share/gadget-deck/
+sudo cp -r wheel/usb_gadget python-hid-parser/hid_parser "$site/"
+sudo cp ../util/gadget-deck-base.service ../util/gadget-deck@.service \
+     ../util/gadget-deck@mtp.service ../util/gadget-deck@shell.service /etc/systemd/system/
+sudo cp ../util/99-gadget-deck.rules /etc/polkit-1/rules.d/
+sudo cp ../util/game_actions_480.vdf ~/.steam/steam/controller_config/
+sudo systemctl daemon-reload
 ```
 
-The typer follows the rules verified in RESEARCH.md:
+The polkit rule lets the `deck` user start and stop the `gadget-deck*` services
+without sudo from now on.
 
-- one 8-byte key-down report plus one all-zero release per stroke, reusing the
-  probe's queue-drain and release-on-exit handling;
-- SmileBASIC auto-caps inversion — bare letter keys land UPPERCASE and
-  Shift+letter lands lowercase, so `a` is sent as Shift+A and `A` as a bare key;
-- auto-indent reconciliation — after every Enter the editor inherits the
-  previous line's indent, so at each line start the plan emits Backspace or
-  Space strokes to reach the indent the source needs (46 adjustments for the
-  verified bootstrap);
-- conservative pacing: 25 ms hold, 35 ms gap, 250 ms after Enter — about 8.7 min
-  for the 7846 strokes.
+### Required fix: advertise boot-keyboard protocol
 
-The bundled file must hash to the RESEARCH.md sha256
-(`dca34ac7977cfd3f7cb657a79da925450472b6527ea83d022a9aa25510b168d5`); a
-different file — say, a refreshed upstream copy — types on, with a loud warning
-that the RESEARCH.md numbers no longer apply. When the hash does match, the
-plan must reproduce RESEARCH.md's dry-run numbers exactly (8029 bytes, 229
-lines, 7846 strokes, 46 adjustments) or the script refuses to run; the tests
-run the same check against the checked-in file. Untypeable bytes (for example a
-carriage return from CRLF line endings) stop the run before anything is typed.
-`.gitattributes` keeps `bootstrap.bas` byte-exact by excluding it from
-line-ending conversion. The Switch keyboard language must be English (US).
+GadgetDeck creates its keyboard function with `subclass=0, protocol=0` — it
+does not advertise USB **boot-keyboard mode**. PCs don't care; the **Switch 2
+does**: it enumerates the keyboard (it even appears in System Settings) but
+never polls it, so no report ever drains and nothing types. One-line fix,
+verified on hardware:
 
-After a `--send` run: check the editor line count — missed keys are a documented
-failure mode — then press X → Direct mode and type `SAVE "NS2"` (or the demo
-`SAVEV` variant) by hand; the Direct-mode command typer is future work per
-RESEARCH.md. Leave the GadgetDeck UI closed while the typer runs, since two
-writers on one hidg node corrupt the stream.
+```sh
+sudo sed -i "s/protocol=0, subclass=0/protocol=1, subclass=1/" /usr/share/gadget-deck/gadget-deck-manager.py
+systemctl restart gadget-deck-base gadget-deck@keyboard
+```
 
-## Steam Deck setup (installed and verified 2026-11-19)
+That patches the function factory defaults, so every future `enable keyboard`
+builds a boot-protocol keyboard. (It would also set 1/1 for the unused
+joystick/mouse functions; only keyboard matters here.) Without this fix you
+will see `Probe stopped: HID report did not drain.` from the probe.
 
-The Deck for this project is installed through the gadget layer, and its
-keyboard transport to a USB host is laptop-verified; the remaining hardware
-question is the Switch 2 itself — enumerating the gadget and SmileBASIC's
-editor behavior. Everything below was performed over SSH and re-verified after
-the Deck's reboot on 2026-11-19.
+### Bring the keyboard up (after every reboot)
 
-### Start the keyboard gadget after every reboot
-
-The gadget services are not enabled at boot — after a reboot both units are
-`inactive` and the USB-C port behaves normally. Start them as the `deck` user;
-GadgetDeck's polkit rule makes this work without sudo (`sudo systemctl start …`
-also works):
+The services are not enabled at boot. Start them as the `deck` user — no sudo
+needed thanks to the polkit rule:
 
 ```sh
 systemctl start gadget-deck-base
@@ -124,108 +92,158 @@ systemctl start gadget-deck@keyboard
 Health checks for a running gadget:
 
 ```sh
-systemctl is-active gadget-deck-base gadget-deck@keyboard        # active, active
-cat /sys/kernel/config/usb_gadget/gadget-deck/functions/hid.keyboard/report_length   # 8
-cat /sys/kernel/config/usb_gadget/gadget-deck/UDC                # dwc3.1.auto
-ls -l /dev/hidg0                                                 # crw-rw-rw- (0666)
+systemctl is-active gadget-deck-base gadget-deck@keyboard                              # active, active
+cat /sys/class/udc/dwc3.1.auto/state                                                   # configured once the console enumerates
+cat /sys/kernel/config/usb_gadget/gadget-deck/functions/hid.keyboard/report_length    # 8
+ls -l /dev/hidg0                                                                       # 0666 (manager chmods it)
 ```
 
-The manager chmods the hidg node to 0666, so the probe and the typer run without
-root. If `ls /sys/class/udc` comes back empty, the BIOS setting is still XHCI:
-boot holding `VOLUME UP` + `POWER` → `setup utility` → `Advanced` →
-`USB Configuration` → `USB Dual Role Device` → `DRD`, then save and exit.
+If `ls /sys/class/udc` is empty, the BIOS USB setting is still XHCI — see
+Requirements.
 
-### Why the official installer did not work
+### Get the tools onto the Deck
 
-GadgetDeck's documented install is
-`curl -s https://raw.githubusercontent.com/Frederic98/GadgetDeck/main/setup | sudo bash`.
-On this Deck it fails inside `make install`: the Makefile runs
-`pip install -r requirements.txt` before copying the service units, and this
-SteamOS has no pip at all — no `pip` command, no `pip` module, no `python-pip`
-package — so the script dies and the units and the polkit rule are never
-installed. The release itself is fine (its files are byte-identical to the
-main-branch copies RESEARCH.md references), so the install was done by hand,
-repeating `make install`'s steps with the two Python dependencies unpacked
-instead of pip-installed.
+Copy this repository to the Deck (git clone, scp, or any file copy); the
+examples below assume `~/switch2deckjb`. Python 3.10+ is enough; the offline
+suite passes on the Deck's own 3.13.
 
-### The manual install that was followed
+## Using it
 
-One-time prerequisites were already in place on this Deck: a password for the
-`deck` user, SSH, BIOS `USB Dual Role Device` = `DRD` (see above), and
-`sudo steamos-readonly disable` — `make install` writes to `/usr/share`,
-`/etc/systemd/system`, and `/etc/polkit-1/rules.d`, which the read-only root
-blocks. The GadgetDeck UI bundle (the Steam library item) was already sitting in
-`/usr/share/gadget-deck` from an earlier partial install, so the steps below
-install the parts the probe and the typer actually need: the manager, the
-descriptors, the units, the polkit rule, and the Python dependencies.
+**1. Connect.** Plug the cable into the Switch 2 and watch the power
+indicators: the **Deck must be the one charging** — the Switch is the USB host
+supplying power. If the *Switch* shows charging, the Deck grabbed host mode:
+unplug at the Switch, wait ~1 s, plug back in until the roles are right. On
+the console, set **System Settings → Controllers & Accessories → USB Keyboard**
+to **English (US)** once the keyboard is attached. (Docked TV mode via the
+dock's USB-A port avoids the role dance entirely: the dock is always host.)
 
-Run as `deck`:
+**2. Probe the editor (~30 s).** Open SmileBASIC → Make a Program → an empty
+editor in slot 0 with the cursor at column 1, then on the Deck:
 
 ```sh
-mkdir -p ~/gadgetdeck-setup && cd ~/gadgetdeck-setup
-wget https://github.com/Frederic98/GadgetDeck/releases/download/V0.1/GadgetDeck.zip
-unzip GadgetDeck.zip
-
-# `make setup`: the Steam controller config
-mkdir -p ~/.steam/steam/controller_config
-cp util/game_actions_480.vdf ~/.steam/steam/controller_config/
-
-# stage the two Python dependencies without pip
-mkdir -p pypkgs && cd pypkgs
-wget https://files.pythonhosted.org/packages/17/37/55c0cd4cc0d6ff5365f211e0d538b64ab9b7fb85c16abb92251138d5e730/usb_gadget-0.2-py3-none-any.whl
-mkdir wheel && cd wheel && unzip ../usb_gadget-0.2-py3-none-any.whl && cd ..
-git clone https://github.com/Frederic98/python-hid-parser.git
-PYTHONPATH=$PWD/wheel:$PWD/python-hid-parser python3 -c "import usb_gadget, hid_parser"
-
-# what `make install` would have installed (needs sudo)
-site=$(python3 -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
-sudo install -d /usr/share/gadget-deck
-sudo install -m755 ../gadget-deck-manager.py /usr/share/gadget-deck/
-sudo cp -r "../HID Descriptors" /usr/share/gadget-deck/
-sudo cp -r wheel/usb_gadget python-hid-parser/hid_parser "$site/"
-sudo cp ../util/gadget-deck-base.service ../util/gadget-deck@.service \
-     ../util/gadget-deck@mtp.service ../util/gadget-deck@shell.service /etc/systemd/system/
-sudo cp ../util/99-gadget-deck.rules /etc/polkit-1/rules.d/
-sudo systemctl daemon-reload
+python3 ~/switch2deckjb/keyboard_probe.py --send
 ```
 
-Copying the two package directories into the interpreter's `purelib`
-(`/usr/lib/python3.13/site-packages` here) is equivalent to the `pip install`
-the Makefile wanted: `hid_parser` needs only the standard library, and the
-`usb_gadget` wheel unpacks into a plain `usb_gadget/` package. Both imports were
-smoke-tested on the Deck's own Python 3.13 before anything was installed. The
-staging tree stays in `~/gadgetdeck-setup` if it is ever needed again.
+The editor must show exactly:
 
-This repository's tools live on the Deck at `~/switch2deckjb` (probe, typer,
-`bootstrap.bas`, tests); the offline suite passes there on Python 3.13.
+```
+'Ab1!?
+  'Cd2+-
+  'Ef3_=
+'Gh4/#
+```
 
-### Transport verification against a laptop (2026-11-19)
+Lines 2 and 3 start with exactly two spaces — that verifies the two editor
+rules the typer depends on (auto-caps inversion and auto-indent inheritance).
+If anything differs, stop and read Troubleshooting.
 
-The whole bootstrap was typed from the Deck into laptop editors over USB, twice:
+**3. Type the bootstrap (~8.7 min).** Clear the editor so the cursor is back
+at line 1, column 1, then on the Deck:
 
-- `gadgetdecktest2.txt` — typed into Notepad. After stripping the CRLF that
-  Notepad saves, this capture is **byte-for-byte identical** to the plan
-  replayed through a plain-editor model (no auto-caps, no auto-indent): all
-  7846 strokes arrived, in order, with zero drops, duplicates, or reorders at
-  the conservative pacing. The capture is an exact case-inverse of
-  `bootstrap.bas` (bare letter keys landed lowercase, Shift+letter landed
-  uppercase), proving every modifier and usage correct. The only structural
-  differences from the source — 23 joined lines and delta-only indents — are
-  the SmileBASIC auto-indent reconciliation strokes meeting an editor that has
-  no auto-indent, exactly as designed.
-- `gadgetdecktest.txt` — typed first into a suggestion-enabled editor. The same
-  clean transport, plus editor interference: 49 Enters were consumed by
-  autocomplete popups committing suggestions (creating line glues), six stale
-  buffer words were auto-committed (`next` five times — no `NEXT` exists
-  anywhere in the source's tail — and `ddresse`, the tail of line 2's
-  `aDDRESSES`), and the five dedent Backspaces that followed swallowed Enters
-  ate the last character of the previous line (`$`, `#`, `#`, `t`, `$`).
+```sh
+python3 ~/switch2deckjb/type_bootstrap.py            # offline dry run: validates the plan
+python3 ~/switch2deckjb/type_bootstrap.py --send     # types all 229 lines
+```
 
-Verdict: the Deck's f_hid keyboard to a USB host is hardware-verified end to
-end — every keystroke delivered, twice. What remains untested for the Switch 2
-run is only the console side: the Switch 2 enumerating the deck's keyboard, and
-SmileBASIC's auto-caps/auto-indent behavior on hardware (independently verified
-on Switch 2 by mac2jb and pico-keyboard).
+Keep the GadgetDeck UI closed and touch neither device while it runs. It prints
+progress every ~15 s. When it finishes, verify on the console: 229 lines, last
+program line `END`, cursor on the empty line after it. A plain dry run prints
+the plan and checks the bundled `bootstrap.bas` against the RESEARCH.md sha256
+— no network, no USB.
+
+**4. Save.** Press **X** → Direct mode.
+
+- Full SmileBASIC: type `SAVE "NS2"` + Enter, confirm the prompt.
+- Demo version (no `SAVE`): type this one-liner + Enter — it stores the program
+  *text* as `TXT:NS2`:
+
+  ```basic
+  PRGEDIT 0:C$="":FOR I=0 TO PRGSIZE(0)-1:C$=C$+PRGGET$() :NEXT:SAVEV "TXT:NS2",C$
+  ```
+
+**5. Each exploit run.** Restart the console first — `REMOVE` may only be
+sent once per SmileBASIC launch. Open SmileBASIC → Direct mode. On the Deck
+(Node 22+, same LAN as the console; docked ethernet recommended):
+
+```sh
+node ~/ns2jb/run.cjs          # prints the session's V=START(39380,A,B,C,D) line
+```
+
+In Direct mode, hand-type one at a time, confirming the load prompt:
+
+```basic
+LOAD "TXT:NS2"      ' Enter, then a second Enter to confirm; wait ~1 s
+RUN                ' prints DIST BOOT READY, 1015
+REMOVE NSR,&H60000000,&H3FFFFFFF   ' its Out of memory reply is the bug WORKING
+```
+
+Then enter the exact `V=START(...)` line the host printed. Never repeat `RUN`
+or `REMOVE` in one SmileBASIC launch. Leave it alone until the host prints
+**FS execution verified**; restart the console when done — nothing persists.
+Expect instability: upstream reports ~20% success per fresh boot; restart
+before every attempt and never hammer a failed run blindly — see the cautions
+in [RESEARCH.md](RESEARCH.md).
+
+## How the typer works
+
+`type_bootstrap.py` follows rules hardware-verified on the Switch 2 side by
+mac2jb and pico-keyboard, re-using this repo's probe for the USB mechanics:
+
+- standard 8-byte HID keyboard reports, one key-down plus one all-zero release
+  per stroke, with queue-drain waits and release-on-exit;
+- **auto-caps inversion** — bare letter keys land UPPERCASE in the SmileBASIC
+  editor and Shift+letter lands lowercase, so `a` is sent as Shift+A and `A`
+  as a bare key;
+- **auto-indent reconciliation** — after every Enter the editor inherits the
+  previous line's indent, so at each line start the plan emits Backspace or
+  Space strokes to reach the indent the source needs (46 adjustments for this
+  bootstrap);
+- conservative pacing: 25 ms hold, 35 ms gap, 250 ms after Enter — about 8.7
+  minutes for the 7846 strokes.
+
+The bundled `bootstrap.bas` is byte-exact from
+[upstream](https://gitlab.com/kurumuz/ns2jb/-/raw/main/bootstrap.bas?ref_type=heads)
+(sha256 `dca34ac7977cfd3f7cb657a79da925450472b6527ea83d022a9aa25510b168d5`;
+`.gitattributes` keeps it free of line-ending conversion). The plan must
+reproduce RESEARCH.md's verified dry-run numbers exactly — 8029 bytes, 229
+lines, 7846 strokes — or the script refuses to run, and so do the tests.
+Untypeable bytes (for example a carriage return from CRLF line endings) abort
+before anything is typed.
+
+## Verification log
+
+- **2026-11-19, Switch 2 (handheld, direct USB-C):** correct power direction
+  (Deck charging) → the console enumerates the gadget; with the boot-protocol
+  fix the probe's four lines type into the SmileBASIC editor and match the
+  expected sample exactly. Before the fix: device configured and visible in
+  System Settings, but no report ever drained.
+- **2026-11-19, laptop, Notepad** (`gadgetdecktest2.txt`): the full 7846-stroke
+  plan typed end to end. After stripping Notepad's CRLF, the capture is
+  byte-for-byte identical to the plan replayed through a plain-editor model —
+  zero drops, duplicates, or reorders; an exact case-inverse of the source.
+  The 23 line joins and delta-only indents are the SmileBASIC indent
+  reconciliation meeting an editor without auto-indent, exactly as designed.
+- **2026-11-19, laptop, suggestion-enabled editor** (`gadgetdecktest.txt`):
+  same clean transport, plus editor interference — 49 Enters consumed by
+  autocomplete popups, six stale buffer words auto-committed, five characters
+  eaten by dedent Backspaces. SmileBASIC has no autocomplete, so none of this
+  can happen on the console.
+
+## Troubleshooting
+
+- **Switch shows charging** — roles are backwards. Unplug at the Switch, wait
+  ~1 s, replug until the Deck charges instead.
+- **After a wrong-role grab, the gadget is torn down** (`/sys/class/udc`
+  empty, `/dev/hidg0` gone, `enable` fails on the stale function). Reset
+  cleanly: `systemctl stop gadget-deck@keyboard gadget-deck-base && systemctl
+  start gadget-deck-base gadget-deck@keyboard`. The `ExecStop` hooks remove the
+  stale state — this also clears a stuck undrained report, which otherwise
+  pins the gadget (`write error: Device or resource busy` on the UDC file).
+- **`Probe stopped: HID report did not drain`** while the keyboard shows in
+  System Settings — the boot-protocol fix above is missing.
+- **Nothing types although everything looks healthy** — keep the console's
+  text field focused while typing, and keep the GadgetDeck UI closed (two
+  writers on one hidg node corrupt the stream).
 
 Run the offline tests with Python 3.10 or newer using
 `python3 -m unittest discover -s tests -v`.
