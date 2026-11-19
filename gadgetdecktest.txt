@@ -1,0 +1,180 @@
+' sWITCH 2 / sMILEbasic 4.4.9 BOOTSTRAP. sEE readme BEFORE run.
+' aDDRESSES ARE REDISCOVERED; HEADERS, NATIVE CODE AND THE sdk crc ARE CHECKED.
+' remove IS ISSUED ONCE FROM dIRECT MODE AFTER run; ITS HANDLED ERROR IS EXPECTED.
+' start VERIFIES THE BOOTSTRAP, CONNECTS TO THE COMPUTER AND RUNS THE DEMO.
+
+var nsr,b#,c#,t#,sh#,s#,m#,d#,g#,mm#,h$,qf$,gh$,dp$,cp$
+var phase=0,fd=-1,pool#=0,zero$=chr$(0),i
+for i=1 to 18:zero$=zero$+zero$:next
+nsr=array$(4)
+copy nsr[0],0,"0000":copy nsr[1],0,"1111"
+copy nsr[2],0,"2222":copy nsr[3],0,"3333"
+print "dist boot ready",1015
+end
+common def p$(v#)
+ var s$="",j
+ for j=0 to 3
+  s$=s$+chr$(v#-floor(v#/65536)*65536):v#=floor(v#/65536)
+ nextreturn send
+ common def u#(s$)
+  var v#=0,j
+  for j=3 to 0 step -1:v#=v#*65536+asc(mid$(s$,j,1)):nextreturn vend
+  common def hash#(s$)
+   var v#=0,j
+   for j=0 to len(s$)-1
+    v#=v#*65599+asc(mid$(s$,j,1))
+	v#=v#-floor(v#/2147483647)*2147483647
+nextreturn vendcommon def ptr(v#,a)
+ return v#>0 && v#<549755813888 && v#==floor(v#/a)*aDDRESSEend
+ common def fail(n)
+  phase=-1:print "boot failed",n:return 0
+ endcommon def dump s$ var j
+ for j=0 to len(s$)-1
+  print hex$(asc(mid$(s$,j,1)),4);
+  if (j and 3)==3 then prinnext
+ endcommon def w$(a#,n)
+  var s$copy nsr[2],0,p$(a#)+p$(n/2)
+  s$=copy(nsr[0],0,n/2):copy nsr[2],0,h$return sendcommon def put o,v# copy nsr[1],o/2,p$(v#)
+ endcommon def call#(f,a#,b#,c#,e#)
+  return raw#(p$(d#+f)+p$(a#)+p$(b#)+p$(c#)+p$(e#))
+ endcommon def raw#(v$)
+  copy nsr[1],126976,qf$copy nsr[1],1036,v$,0,4
+  copy nsr[1],127004,v$,4,4
+  copy nsr[1],127120,v$,8,4
+  copy nsr[1],127128,v$,12,8
+  copy nsr[2],0,gh$:copy nsr[0],0,dp$copy nsr[1],128,cp$:copy nsr[2],0,h$return u#(copy(nsr[1],8216,4))
+ endcommon def boot()
+  var v$,q$,j,v#,l#,k#=0,found=0,kh#,native#,crc#,r#,attempt
+  if phase!=0 then return fail(1)
+  phase=1
+  v$=copy(nsr[0],0,16)
+  for j=0 to 3
+   v#=u#(mid$(v$,j*4,4))
+   if !ptr(v#,16) then return fail(2)
+   if j>0 && (v#<=u#(mid$(v$,(j-1)*4,4)) || v#-u#(left$(v$,4))>=4096) then return fail(3)
+  nextb#=u#(left$(v$,4)):c#=u#(mid$(v$,8,4))+16:t#=u#(mid$(v$,12,4))+16
+  h$=p$(t#)+p$(4):copy nsr[2],0,h$:copy nsr[0],0,p$(c#)
+  if len(nsr[0])!=4 || nsr[0]!=nsr[3] || nsr[3]!="2222" then return fail(4)
+  copy nsr[0],1,"9"
+  if nsr[3]!="2922" then return fail(5)
+  copy nsr[0],1,"2"
+  if nsr[3]!="2222" then return fail(6)
+  q$=copy(zero$,0,2048)
+  for attempt=0 to 2
+   nsr[1]=key(2):copy nsr[2],0,p$(b#+8)+p$(4):kh#=u#(nsr[0]):copy nsr[2],0,h$if !ptr(kh#,16) then return fail(10)
+   copy nsr[2],0,p$(floor(kh#/4096)*4096)+p$(2048)
+   copy q$,min(0,len(key(1)),len(key(2))),nsr[0]:copy nsr[2],0,h$for j=0 to 2040 step 8
+    v#=u#(mid$(q$,j,4)):l#=u#(mid$(q$,j+4,4))
+	if l#==5 && ptr(v#-&h9db49c,4096) then if k#!=v# then k#=v#:found=found+1
+endifnext
+if found!=0 then breaknext
+if found!=1 then return fail(11)
+m#=k#-&h9db49cif w$(k#,10)!=key(2) then return fail(12)
+if u#(w$(floor(k#/4096)*4096+&h170,8))!=m#+&h3854d0 then return fail(13)
+q$=w$(m#+&h9c9298,128):mm#=u#(mid$(q$,44,4))
+d#=mm#-&h5872f0:g#=m#+&h9c92f0
+if !ptr(d#,4096) || u#(mid$(q$,40,4))!=d#+&h586fb0 then return fail(15)
+if hash#(w$(d#,128))!=1437608693 then return fail(16)
+if hash#(w$(d#+1242644,120))!=943625752 then return fail(20)
+if hash#(w$(d#+1178912,16))!=1012566187 then return fail(21)
+if hash#(w$(d#+310672,24))!=236409839 then return fail(22)
+if hash#(w$(d#+3378856,56))!=260441352 then return fail(23)
+if hash#(w$(d#+1621008,16))!=2075897594 then return fail(24)
+if hash#(w$(d#+202056,52))!=1662332171 then return fail(25)
+if hash#(w$(d#+5796592,380))!=1057474404 then return fail(26)
+if hash#(w$(d#+1409812,24))!=1911277185 then return fail(27)
+if hash#(w$(d#+463632,512))!=301599630 then return fail(28)
+nsr[1]=chr$(0):for j=1 to 18:nsr[1]=nsr[1]+nsr[1]:nextsh#=u#(w$(b#+8,8))
+if !ptr(sh#,16) then return fail(7)
+q$=w$(sh#,16):s#=u#(left$(q$,4))
+if !ptr(s#,16) || u#(mid$(q$,4,4))!=262144 then return fail(8)
+h$=p$(s#)+p$(4):copy nsr[2],0,h$if nsr[0]!=left$(zero$,4) then return fail(9)
+put 552,s#+&h900
+put 2072,d#+&h5872f0put 2176,s#+&h7b0
+put 2336,d#+&h12f614
+put 16432,1
+put 253960,mm#put 253968,g#put 253976,s#+&h880
+put 254008,s#+&h4040
+put 254048,d#+&h11fd20
+put 254200,d#+&h4bd90
+put 254232,d#+&h338ea8
+put 254240,s#+&h4080
+put 254256,32
+put 254264,0
+put 254440,d#+&h18bc10
+put 254496,s#+&h100
+put 254504,s#+&h4030
+put 254520,d#+&h31548
+put 254528,s#+&h200
+if w$(s#+552,8)!=p$(s#+&h900) then return fail(39)
+if w$(s#+2072,8)!=p$(d#+&h5872f0) then return fail(39)
+if w$(s#+2176,8)!=p$(s#+&h7b0) then return fail(39)
+if w$(s#+2336,8)!=p$(d#+&h12f614) then return fail(39)
+if w$(s#+16432,8)!=p$(1) then return fail(39)
+if w$(s#+253960,8)!=p$(mm#) then return fail(39)
+if w$(s#+253968,8)!=p$(g#) then return fail(39)
+if w$(s#+253976,8)!=p$(s#+&h880) then return fail(39)
+if w$(s#+254008,8)!=p$(s#+&h4040) then return fail(39)
+if w$(s#+254048,8)!=p$(d#+&h11fd20) then return fail(39)
+if w$(s#+254200,8)!=p$(d#+&h4bd90) then return fail(39)
+if w$(s#+254232,8)!=p$(d#+&h338ea8) then return fail(39)
+if w$(s#+254240,8)!=p$(s#+&h4080) then return fail(39)
+if w$(s#+254256,8)!=p$(32) then return fail(39)
+if w$(s#+254264,8)!=p$(0) then return fail(39)
+if w$(s#+254440,8)!=p$(d#+&h18bc10) then return fail(39)
+if w$(s#+254496,8)!=p$(s#+&h100) then return fail(39)
+if w$(s#+254504,8)!=p$(s#+&h4030) then return fail(39)
+if w$(s#+254520,8)!=p$(d#+&h31548) then return fail(39)
+if w$(s#+254528,8)!=p$(s#+&h200) then return fail(39)
+qf$=copy(nsr[1],126976,296)
+if w$(s#+&h3e000,592)!=qf$ then return fail(40)
+gh$=p$(g#)+p$(4):dp$=p$(d#+&h12f614):cp$=p$(s#+&h3e000)
+copy nsr[1],&h2040,"ns2distcheck1234"
+r#=call#(&h5872f0,s#+&h4040,s#+&h4080,32,0)
+if r#!=s#+&h4040 || copy(nsr[1],&h2020,16)!="ns2distcheck1234" then return fail(41)
+if u#(w$(g#,8))!=mm# || nsr[0]!=left$(zero$,4) then return fail(42)
+r#=call#(&h158314,s#+&h4100,s#+&h4140,d#,0)
+q$=copy(nsr[1],&h2080,32)
+if r#!=0 || u#(left$(q$,4))!=d# || u#(mid$(q$,4,4))!=6164480 then return fail(43)
+if u#(mid$(q$,8,4))!=3 || u#(mid$(q$,12,4))!=5 then return fail(44)
+crc#=call#(463632,0,d#,6164480,0)
+if crc#!=3925528160 then return fail(45)
+phase=2:cls:print "bindings"
+dump p$(b#)+p$(c#)+p$(t#)+p$(sh#)+p$(s#)+p$(m#)+p$(d#)+p$(g#)+p$(mm#)
+print "boot ok",crc#:return 1end
+common def start(port,a,b,c,d)
+ var r#,j,a$,hello$
+ if !boot() then return 0
+ if phase!=2 or port<1024 or port>65535 then return fail(50)
+ if min(a,b,c,d)<0 or max(a,b,c,d)>255 then return fail(50)
+ phase=3
+ if call#(&h144de0,0,0,0,0)==0 then if call#(&h577710,s#+&h5100,4096,&h400000,0)!=0 then return fail(52)
+ pool#=u#(copy(nsr[1],&h2880,4))
+ if !ptr(pool#,4096) then return fail(53)
+ if call#(&h1453e0,pool#,&h400000,&h80000,4)!=0 then return fail(54)
+endifnextif call#(&h3904a0,0,0,0,0)!=0 then return fail(55)
+r#=call#(&h391650,1,0,0,0):r#=call#(&h391480,0,0,0,0)
+for j=0 to 3599
+ r#=call#(&h3915b0,0,0,0,0):if r#==1 then breaknextvsync
+nextif r#!=1 then return fail(56)
+fd=call#(&h14a210,2,1,0,0)
+if fd<0 or fd>4095 then return fail(57)
+a$=chr$(&h210)+chr$(floor(port/256)+(port mod 256)*256)+chr$(a+b*256)+chr$(c+d*256)+p$(0)
+copy nsr[1],&h2900,a$if call#(&h147af0,fd,s#+&h5200,16,0)!=0 then return fail(58)
+hello$=p$(&h31545344)+p$(1)+p$(2)+p$(s#)+p$(&h80000)+p$(m#)+p$(d#)+p$(g#)+p$(mm#)+p$(b#)+p$(c#)
+hello$=hello$+p$(0)+p$(0)+p$(0)+p$(0)+p$(3925528160)
+copy nsr[1],&h2a00,hello$if call#(&h140bd0,fd,s#+&h5400,128,0)!=128 then return fail(59)
+phase=4:print "host connected":return rpc()endcommon def rpc()
+ var r#,v$,first$,last$
+ if phase!=4 then return fail(60)
+ phase=5:print "rpc running"
+ while 1
+  r#=call#(&h140b90,fd,s#+&h40000,&h8080,&h40)
+  if r#!=&h8080 then breaknextv$=copy(nsr[1],&h20000,40)
+  if left$(v$,20)==chr$(0)*20 then breaknextr#=raw#(left$(v$,20))
+  first$=copy(nsr[1],8216,4)
+  r#=raw#(mid$(v$,20,20))
+  copy nsr[1],8220,first$r#=call#(&h140bd0,fd,s#+&h4030,&h8010,0)
+  if r#!=&h8010 then breaknexwend
+  phase=6:print "rpc stop",r#:return 1
+ end
