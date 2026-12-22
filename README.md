@@ -1,6 +1,6 @@
 # Steam Deck → Switch 2: type the ns2jb bootstrap by wire
 
-A Steam Deck becomes a USB keyboard and types kurumuz/ns2jb's 229-line
+A Steam Deck becomes a USB keyboard and types kurumuz/ns2jb's 240-line
 `bootstrap.bas` into SmileBASIC 4 on a Switch 2 — replacing the "type it by
 hand" step with a ~9-minute automated transfer. The same Deck can run the
 exploit host (`node run.cjs`) afterwards.
@@ -137,16 +137,16 @@ Lines 2 and 3 start with exactly two spaces — that verifies the two editor
 rules the typer depends on (auto-caps inversion and auto-indent inheritance).
 If anything differs, stop and read Troubleshooting.
 
-**3. Type the bootstrap (~8.7 min).** Clear the editor so the cursor is back
+**3. Type the bootstrap (~9.1 min).** Clear the editor so the cursor is back
 at line 1, column 1, then on the Deck:
 
 ```sh
 python3 ~/switch2deckjb/type_bootstrap.py            # offline dry run: validates the plan
-python3 ~/switch2deckjb/type_bootstrap.py --send     # types all 229 lines
+python3 ~/switch2deckjb/type_bootstrap.py --send     # types all 240 lines
 ```
 
 Keep the GadgetDeck UI closed and touch neither device while it runs. It prints
-progress every ~15 s. When it finishes, verify on the console: 229 lines, last
+progress every ~15 s. When it finishes, verify on the console: 240 lines, last
 program line `END`, cursor on the empty line after it. A plain dry run prints
 the plan and checks the bundled `bootstrap.bas` against the RESEARCH.md sha256
 — no network, no USB.
@@ -196,17 +196,17 @@ mac2jb and pico-keyboard, re-using this repo's probe for the USB mechanics:
   as a bare key;
 - **auto-indent reconciliation** — after every Enter the editor inherits the
   previous line's indent, so at each line start the plan emits Backspace or
-  Space strokes to reach the indent the source needs (46 adjustments for this
-  bootstrap);
-- conservative pacing: 25 ms hold, 35 ms gap, 250 ms after Enter — about 8.7
-  minutes for the 7846 strokes.
+  Space strokes to reach the indent the source needs (0 adjustments for this
+  bootstrap, since every line starts in column 1);
+- conservative pacing: 25 ms hold, 35 ms gap, 250 ms after Enter — about 9.1
+  minutes for the 8263 strokes.
 
 The bundled `bootstrap.bas` is byte-exact from
 [upstream](https://gitlab.com/kurumuz/ns2jb/-/raw/main/bootstrap.bas?ref_type=heads)
-(sha256 `dca34ac7977cfd3f7cb657a79da925450472b6527ea83d022a9aa25510b168d5`;
+(sha256 `36bb765e53bb7b761b7e5ff6256283a019e34e96381ccb17685dd99aa64e8140`;
 `.gitattributes` keeps it free of line-ending conversion). The plan must
-reproduce RESEARCH.md's verified dry-run numbers exactly — 8029 bytes, 229
-lines, 7846 strokes — or the script refuses to run, and so do the tests.
+reproduce RESEARCH.md's verified dry-run numbers exactly — 8263 bytes, 240
+lines, 8263 strokes — or the script refuses to run, and so do the tests.
 Untypeable bytes (for example a carriage return from CRLF line endings) abort
 before anything is typed.
 

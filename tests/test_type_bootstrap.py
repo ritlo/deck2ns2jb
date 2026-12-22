@@ -168,8 +168,8 @@ class BundledBootstrapTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(data).hexdigest(), typer.RESEARCH_SHA256)
         strokes, stats = typer.build_plan(data)
         self.assertEqual(stats, {
-            "bytes": 8029, "lines": 229, "keys": 7572, "enters": 228,
-            "adjustments": 46, "strokes": 7846,
+            "bytes": 8263, "lines": 240, "keys": 8024, "enters": 239,
+            "adjustments": 0, "strokes": 8263,
         })
         digest, warnings = typer.research_report(data, stats)
         self.assertEqual(warnings, [])
@@ -252,8 +252,8 @@ class MainTests(unittest.TestCase):
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             self.assertEqual(typer.main([]), 0)
-        self.assertIn("8029 bytes", out.getvalue())
-        self.assertIn("7846 HID strokes — 7572 keys, 228 Enters, 46 indent adjustments",
+        self.assertIn("8263 bytes", out.getvalue())
+        self.assertIn("8263 HID strokes — 8024 keys, 239 Enters, 0 indent adjustments",
                       out.getvalue())
         self.assertIn("matches the RESEARCH.md copy", out.getvalue())
         self.assertIn("Dry run only", out.getvalue())
@@ -328,7 +328,7 @@ class ScriptTests(unittest.TestCase):
                 capture_output=True, text=True, check=False,
             )
         self.assertEqual(result.returncode, 0)
-        self.assertIn("7846 HID strokes — 7572 keys, 228 Enters, 46 indent adjustments",
+        self.assertIn("8263 HID strokes — 8024 keys, 239 Enters, 0 indent adjustments",
                       result.stdout)
         self.assertIn("matches the RESEARCH.md copy", result.stdout)
         self.assertIn("Dry run only", result.stdout)

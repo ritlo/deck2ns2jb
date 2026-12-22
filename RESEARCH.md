@@ -15,9 +15,9 @@ assembled, not yet published as tested by anyone.
 ## Goal
 
 Steam Deck (GadgetDeck installed, BIOS USB Dual Role = DRD) → USB-C cable →
-Nintendo Switch 2. The Deck acts as a USB HID keyboard and types the 229-line
+Nintendo Switch 2. The Deck acts as a USB HID keyboard and types the 240-line
 `bootstrap.bas` from kurumuz/ns2jb into SmileBASIC 4's editor, then the per-run
-Direct-mode commands, replacing the "type 229 lines by hand" step.
+Direct-mode commands, replacing the "type 240 lines by hand" step.
 
 ## TL;DR — the way
 
@@ -43,7 +43,7 @@ also run the Node.js exploit host itself.
   RP2040 CircuitPython typer — conservative timing defaults + "English (US) for the
   Switch USB keyboard language"
 - mhzsajan/ns2jb: https://github.com/mhzsajan/ns2jb — Linux/Windows route, "you type
-  the bootstrap yourself", 229 lines
+  the bootstrap yourself", 240 lines
 - thec0de.com/switch2loader — dock USB-A keyboard path (NXHID from a Switch 1) and
   the active brick-failure analysis warning
 - GoNintendo — firmware 23.5.0 (Nov 11, 2026) patches the exploit and forces update
@@ -67,10 +67,10 @@ Three non-obvious rules:
 2. **Auto-indent reconciliation.** After Enter, the editor carries the previous
    line's leading spaces into the new line. At each line start, compute desired
    indent, then emit Backspaces (0x2A) / Spaces (0x2C) to fix what the editor
-   already inserted (track `inherited_indent`). kurumuz's bootstrap needs 46 such
-   adjustments.
+   already inserted (track `inherited_indent`). This bootstrap needs none (every
+   line starts in column 1).
 3. **US layout mandatory.** Switch 2 USB keyboard language must be English (US).
-   Verified: bootstrap.bas is 8,029 bytes, 229 lines, pure printable US-ASCII
+   Verified: bootstrap.bas is 8,263 bytes, 240 lines, pure printable US-ASCII
    (`!"#$&'()*+,-./0-9:;<=>A-Z[]a-z|` + newlines) — full coverage, no tabs.
 
 Encode table (port of `sender.c encode()`):
@@ -100,9 +100,9 @@ Timing profiles (both hardware-verified, on different rigs):
   delay after cable connect. Defaults "favor reliable entry".
 
 Dry-run verification performed on the real kurumuz `bootstrap.bas`
-(sha256 `dca34ac7977cfd3f7cb657a79da925450472b6527ea83d022a9aa25510b168d5`,
-228 newlines / 229 content lines): **7,846 total HID strokes** (keys + 228 Enters
-+ 46 indent adjustments), **zero unsupported bytes**. ETA ≈ 8.8 min at the
+(sha256 `36bb765e53bb7b761b7e5ff6256283a019e34e96381ccb17685dd99aa64e8140`,
+239 newlines / 240 content lines): **8,263 total HID strokes** (8,024 keys + 239 Enters
++ 0 indent adjustments), **zero unsupported bytes**. ETA ≈ 9.1 min at the
 conservative pacing, ≈ 1.5 min at mac2jb stock pacing.
 
 ## Reference core (port of sender.c; the real build gets TDD + arg handling)
@@ -160,7 +160,7 @@ One-time (per console):
 
 1. Restart the console. SmileBASIC → Make a Program → empty editor in slot 0.
 2. Connect Deck → Switch 2, run the typer. It waits for enumeration, then types
-   all 229 lines with indent reconciliation.
+   all 240 lines with indent reconciliation.
 3. Verify the text on screen (missed keys are a documented failure mode; a
    line-count/visual check is the minimum).
 4. Press X on the controller to leave the editor → Direct mode.

@@ -24,13 +24,13 @@ BOOTSTRAP = Path(__file__).resolve().with_name("bootstrap.bas")
 PROGRESS_EVERY = 250
 
 # Dry-run numbers for the bootstrap.bas copy verified in RESEARCH.md.
-RESEARCH_SHA256 = "dca34ac7977cfd3f7cb657a79da925450472b6527ea83d022a9aa25510b168d5"
+RESEARCH_SHA256 = "36bb765e53bb7b761b7e5ff6256283a019e34e96381ccb17685dd99aa64e8140"
 RESEARCH_STATS = {
-    "bytes": 8029,
-    "lines": 229,
-    "enters": 228,
-    "adjustments": 46,
-    "strokes": 7846,
+    "bytes": 8263,
+    "lines": 240,
+    "enters": 239,
+    "adjustments": 0,
+    "strokes": 8263,
 }
 
 TAB, ENTER, BACKSPACE, SPACE = 0x2B, 0x28, 0x2A, 0x2C
