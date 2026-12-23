@@ -1,16 +1,20 @@
 # Steam Deck → Switch 2: type the ns2jb bootstrap by wire
 
-A Steam Deck becomes a USB keyboard and types kurumuz/ns2jb's 240-line
+A Steam Deck becomes a USB keyboard and types so1anum/ns2jb's 240-line
 `bootstrap.bas` into SmileBASIC 4 on a Switch 2 — replacing the "type it by
 hand" step with a ~9-minute automated transfer. The same Deck can run the
 exploit host (`node run.cjs`) afterwards.
 
-Everything below is hardware-verified as of 2026-11-19: the Switch 2 enumerates
-the Deck's keyboard, the SmileBASIC editor probe types exactly as modeled
-(case inversion and auto-indent included), and two full 7846-stroke captures
-into laptop editors show zero transport loss.
+The USB path and SmileBASIC editor rules were hardware-verified on 2026-11-19
+with the previous 229-line bootstrap: the Switch 2 enumerates the Deck's
+keyboard, the editor probe types exactly as modeled (case inversion and
+auto-indent included), and two full 7846-stroke laptop captures show zero
+transport loss. The upstream `bootstrap.bas` was updated on 2026-12-22 to the
+240-line Deck-to-Switch RPC version (8263 strokes) and verified on a Switch 2 on
+2026-12-23. The repository does not redistribute `bootstrap.bas`; fetch it from
+the upstream repo as shown below.
 Background and sources: [RESEARCH.md](RESEARCH.md) ·
-[ns2jb host](https://gitlab.com/kurumuz/ns2jb)
+[ns2jb host](https://gitlab.com/so1anum/ns2jb)
 
 ## Requirements
 
@@ -107,6 +111,18 @@ Copy this repository to the Deck (git clone, scp, or any file copy); the
 examples below assume `~/switch2deckjb`. Python 3.10+ is enough; the offline
 suite passes on the Deck's own 3.13.
 
+This repository does not redistribute `bootstrap.bas`; fetch it from the
+upstream [ns2jb](https://gitlab.com/so1anum/ns2jb) repo next to the scripts and
+verify its hash:
+
+```sh
+cd ~/switch2deckjb
+curl -fsSL 'https://gitlab.com/so1anum/ns2jb/-/raw/main/bootstrap.bas?ref_type=heads' -o bootstrap.bas
+sha256sum bootstrap.bas   # 36bb765e53bb7b761b7e5ff6256283a019e34e96381ccb17685dd99aa64e8140
+```
+
+`bootstrap.bas` is gitignored locally; re-download it if upstream updates it.
+
 ## Using it
 
 **1. Connect.** Plug the cable into the Switch 2 and watch the power
@@ -148,8 +164,8 @@ python3 ~/switch2deckjb/type_bootstrap.py --send     # types all 240 lines
 Keep the GadgetDeck UI closed and touch neither device while it runs. It prints
 progress every ~15 s. When it finishes, verify on the console: 240 lines, last
 program line `END`, cursor on the empty line after it. A plain dry run prints
-the plan and checks the bundled `bootstrap.bas` against the RESEARCH.md sha256
-— no network, no USB.
+the plan and checks the local `bootstrap.bas` (downloaded from upstream) against
+the RESEARCH.md sha256 — no network, no USB.
 
 **4. Save.** Press **X** → Direct mode.
 
@@ -162,8 +178,9 @@ the plan and checks the bundled `bootstrap.bas` against the RESEARCH.md sha256
   ```
 
 **5. Each exploit run.** Restart the console first — `REMOVE` may only be
-sent once per SmileBASIC launch. Open SmileBASIC → Direct mode. On the Deck
-(Node 22+, same LAN as the console; docked ethernet recommended):
+sent once per SmileBASIC launch. Open SmileBASIC → Direct mode. On the Deck,
+clone the ns2jb host once (`git clone https://gitlab.com/so1anum/ns2jb ~/ns2jb`;
+Node 22+, same LAN as the console, docked ethernet recommended) and run:
 
 ```sh
 node ~/ns2jb/run.cjs          # prints the session's V=START(39380,A,B,C,D) line
@@ -179,10 +196,10 @@ REMOVE NSR,&H60000000,&H3FFFFFFF   ' its Out of memory reply is the bug WORKING
 
 Then enter the exact `V=START(...)` line the host printed. Never repeat `RUN`
 or `REMOVE` in one SmileBASIC launch. Leave it alone until the host prints
-**FS execution verified**; restart the console when done — nothing persists.
-Expect instability: upstream reports ~20% success per fresh boot; restart
-before every attempt and never hammer a failed run blindly — see the cautions
-in [RESEARCH.md](RESEARCH.md).
+**Exploit verified and FS resources released**; restart the console when done —
+nothing persists. This is experimental research software: if a run errors or
+the console stops responding, restart the console before trying again — see
+the cautions in [RESEARCH.md](RESEARCH.md).
 
 ## How the typer works
 
@@ -201,30 +218,36 @@ mac2jb and pico-keyboard, re-using this repo's probe for the USB mechanics:
 - conservative pacing: 25 ms hold, 35 ms gap, 250 ms after Enter — about 9.1
   minutes for the 8263 strokes.
 
-The bundled `bootstrap.bas` is byte-exact from
-[upstream](https://gitlab.com/kurumuz/ns2jb/-/raw/main/bootstrap.bas?ref_type=heads)
-(sha256 `36bb765e53bb7b761b7e5ff6256283a019e34e96381ccb17685dd99aa64e8140`;
-`.gitattributes` keeps it free of line-ending conversion). The plan must
-reproduce RESEARCH.md's verified dry-run numbers exactly — 8263 bytes, 240
-lines, 8263 strokes — or the script refuses to run, and so do the tests.
-Untypeable bytes (for example a carriage return from CRLF line endings) abort
-before anything is typed.
+The `bootstrap.bas` this repo expects is byte-exact from the upstream ns2jb
+repository (sha256 `36bb765e53bb7b761b7e5ff6256283a019e34e96381ccb17685dd99aa64e8140`;
+download it as shown in Install above — it is not committed here). For that
+verified copy, the plan must reproduce RESEARCH.md's dry-run numbers exactly —
+8263 bytes, 240 lines, 8263 strokes — or the script aborts; a different file
+loads with a warning. Untypeable bytes (for example a carriage return from CRLF
+line endings) abort before anything is typed.
 
 ## Verification log
 
+- **2026-12-23, Switch 2:** the 240-line Deck-to-Switch RPC `bootstrap.bas`
+  (sha256 `36bb765e53bb7b761b7e5ff6256283a019e34e96381ccb17685dd99aa64e8140`)
+  was typed with `type_bootstrap.py --send` and used successfully on the
+  console. Dry run validates 8263 bytes, 240 lines, 8263 strokes (8024 keys, 239
+  Enters, 0 indent adjustments); all 38 tests pass with `bootstrap.bas` present
+  (3 local-bootstrap checks skip without it).
 - **2026-11-19, Switch 2 (handheld, direct USB-C):** correct power direction
   (Deck charging) → the console enumerates the gadget; with the boot-protocol
   fix the probe's four lines type into the SmileBASIC editor and match the
   expected sample exactly. Before the fix: device configured and visible in
   System Settings, but no report ever drained.
-- **2026-11-19, laptop, Notepad** (`gadgetdecktest2.txt`): the full 7846-stroke
-  plan typed end to end. After stripping Notepad's CRLF, the capture is
+- **2026-11-19, laptop, Notepad:** the full 7846-stroke
+  plan for the previous 229-line bootstrap typed end to end. After stripping
+  Notepad's CRLF, the capture is
   byte-for-byte identical to the plan replayed through a plain-editor model —
   zero drops, duplicates, or reorders; an exact case-inverse of the source.
   The 23 line joins and delta-only indents are the SmileBASIC indent
   reconciliation meeting an editor without auto-indent, exactly as designed.
-- **2026-11-19, laptop, suggestion-enabled editor** (`gadgetdecktest.txt`):
-  same clean transport, plus editor interference — 49 Enters consumed by
+- **2026-11-19, laptop, suggestion-enabled editor:** same clean transport for
+  the previous bootstrap, plus editor interference — 49 Enters consumed by
   autocomplete popups, six stale buffer words auto-committed, five characters
   eaten by dedent Backspaces. SmileBASIC has no autocomplete, so none of this
   can happen on the console.
@@ -245,5 +268,22 @@ before anything is typed.
   text field focused while typing, and keep the GadgetDeck UI closed (two
   writers on one hidg node corrupt the stream).
 
+## Credits
+
+- [so1anum/ns2jb](https://gitlab.com/so1anum/ns2jb) — exploit host and the
+  240-line Deck-to-Switch RPC `bootstrap.bas`.
+- [kurumuz/ns2jb](https://gitlab.com/kurumuz/ns2jb) — original ns2jb host and
+  bootstrap lineage.
+- [GadgetDeck](https://github.com/Frederic98/GadgetDeck) — Steam Deck USB HID
+  gadget used for the keyboard.
+- [mac2jb](https://github.com/cpypwn/mac2jb) — verified Switch 2 typing protocol
+  and command flow.
+- [NiftyNova/GPUBrewLauncher](https://github.com/NiftyNova/GPUBrewLauncher) —
+  `smilebasic/pico-keyboard` timing defaults.
+- [mhzsajan/ns2jb](https://github.com/mhzsajan/ns2jb) — Linux/Windows ns2jb
+  route reference.
+
 Run the offline tests with Python 3.10 or newer using
 `python3 -m unittest discover -s tests -v`.
+
+Licensed under the MIT License — see [LICENSE](LICENSE).

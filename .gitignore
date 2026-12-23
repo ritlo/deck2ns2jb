@@ -1,2 +1,8 @@
 __pycache__/
 *.pyc
+
+# Local hardware-capture artifacts (not published)
+gadgetdecktest*.txt
+
+# Downloaded from upstream so1anum/ns2jb (not redistributed)
+bootstrap.bas

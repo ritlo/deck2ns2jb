@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Type the bundled bootstrap.bas into a SmileBASIC 4 editor on a Switch 2.
+"""Type the upstream ns2jb bootstrap.bas into a SmileBASIC 4 editor on a Switch 2.
 
-bootstrap.bas is kurumuz/ns2jb's bootstrap, checked in next to this script.
-The default run validates it against the copy verified in RESEARCH.md and
-prints the typing plan. --send types the plan through GadgetDeck's keyboard
-function; --file reads a different local copy.
+bootstrap.bas is so1anum/ns2jb's bootstrap, downloaded from upstream next to
+this script (see README). The default run validates it against the copy verified
+in RESEARCH.md and prints the typing plan. --send types the plan through
+GadgetDeck's keyboard function; --file reads a different local copy.
 """
 
 import argparse
@@ -18,8 +18,8 @@ import time
 
 import keyboard_probe as probe
 
-# kurumuz/ns2jb bootstrap, checked in byte-for-byte from
-# https://gitlab.com/kurumuz/ns2jb/-/raw/main/bootstrap.bas?ref_type=heads
+# so1anum/ns2jb bootstrap, downloaded byte-for-byte from upstream (see README).
+# https://gitlab.com/so1anum/ns2jb/-/raw/main/bootstrap.bas?ref_type=heads
 BOOTSTRAP = Path(__file__).resolve().with_name("bootstrap.bas")
 PROGRESS_EVERY = 250
 
@@ -246,7 +246,7 @@ def main(argv=None):
     )
     parser.add_argument(
         "--file", type=Path, metavar="PATH", default=BOOTSTRAP,
-        help="read a different bootstrap.bas instead of the copy bundled next to this script",
+        help="read a different bootstrap.bas instead of the local copy next to this script",
     )
     arguments = parser.parse_args(argv)
 
@@ -256,6 +256,12 @@ def main(argv=None):
         digest, warnings = research_report(data, stats)
     except FileNotFoundError as error:
         print(f"Could not read {arguments.file}: {error.strerror}.", file=sys.stderr)
+        if arguments.file == BOOTSTRAP:
+            print(
+                "Download bootstrap.bas from https://gitlab.com/so1anum/ns2jb "
+                "(see README Install).",
+                file=sys.stderr,
+            )
         return 1
     except OSError as error:
         print(f"Could not read bootstrap.bas: {error}.", file=sys.stderr)

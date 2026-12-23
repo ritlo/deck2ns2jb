@@ -160,10 +160,11 @@ class ResearchReportTests(unittest.TestCase):
                     typer.research_report(self.data, self.stats)
 
 
-class BundledBootstrapTests(unittest.TestCase):
-    """The checked-in bootstrap.bas is the copy RESEARCH.md verified."""
+class LocalBootstrapTests(unittest.TestCase):
+    """The locally downloaded bootstrap.bas is the copy RESEARCH.md verified."""
 
-    def test_bundled_bootstrap_reproduces_the_research_numbers(self):
+    @unittest.skipUnless(typer.BOOTSTRAP.exists(), "bootstrap.bas not downloaded from upstream")
+    def test_local_bootstrap_reproduces_the_research_numbers(self):
         data = typer.BOOTSTRAP.read_bytes()
         self.assertEqual(hashlib.sha256(data).hexdigest(), typer.RESEARCH_SHA256)
         strokes, stats = typer.build_plan(data)
@@ -248,7 +249,8 @@ class MainTests(unittest.TestCase):
         path.write_bytes(data)
         return path
 
-    def test_default_run_plans_the_bundled_file(self):
+    @unittest.skipUnless(typer.BOOTSTRAP.exists(), "bootstrap.bas not downloaded from upstream")
+    def test_default_run_plans_the_local_file(self):
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             self.assertEqual(typer.main([]), 0)
@@ -259,7 +261,7 @@ class MainTests(unittest.TestCase):
         self.assertIn("Dry run only", out.getvalue())
         self.assertEqual(err.getvalue(), "")
 
-    def test_missing_bundled_file_is_a_clean_error(self):
+    def test_missing_default_file_is_a_clean_error(self):
         out, err = io.StringIO(), io.StringIO()
         with patch.object(typer, "BOOTSTRAP", Path("/nonexistent/bootstrap.bas")):
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
@@ -320,7 +322,8 @@ class MainTests(unittest.TestCase):
 
 
 class ScriptTests(unittest.TestCase):
-    def test_script_dry_runs_the_bundled_file_from_any_directory(self):
+    @unittest.skipUnless(typer.BOOTSTRAP.exists(), "bootstrap.bas not downloaded from upstream")
+    def test_script_dry_runs_the_local_file_from_any_directory(self):
         script = Path(typer.__file__).resolve()
         with tempfile.TemporaryDirectory() as directory:
             result = subprocess.run(
