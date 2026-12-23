@@ -272,8 +272,10 @@ line endings) abort before anything is typed.
 
 - [so1anum/ns2jb](https://gitlab.com/so1anum/ns2jb) — exploit host and the
   240-line Deck-to-Switch RPC `bootstrap.bas`.
-- [kurumuz/ns2jb](https://gitlab.com/kurumuz/ns2jb) — original ns2jb host and
-  bootstrap lineage.
+- [pepsipu/ns2jb](https://gitlab.com/pepsipu/ns2jb) — original ns2jb
+  project.
+- [kurumuz/ns2jb](https://gitlab.com/kurumuz/ns2jb) — ns2jb host and
+  five-argument bootstrap lineage.
 - [GadgetDeck](https://github.com/Frederic98/GadgetDeck) — Steam Deck USB HID
   gadget used for the keyboard.
 - [mac2jb](https://github.com/cpypwn/mac2jb) — verified Switch 2 typing protocol
